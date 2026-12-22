@@ -1,0 +1,673 @@
+-- Arabic Auto Solver V8 FIXED
+-- Rayfield UI | Main & Classic
+-- Automatic letter detection and category matching
+-- No Studio requirement
+-- No SolverTest attributes required
+-- No Auto Farm
+-- Untested in the live game; GUI layout inferred from screenshot.
+
+local Rayfield = loadstring(game:HttpGet(
+    "https://sirius.menu/rayfield"
+))()
+
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+local Gui = Player:WaitForChild("PlayerGui")
+
+local Window = Rayfield:CreateWindow({
+    Name = "Arabic Auto Solver V8 FIXED",
+    LoadingTitle = "Arabic Auto Solver",
+    LoadingSubtitle = "Main & Classic",
+    ConfigurationSaving = {Enabled = false},
+    KeySystem = false
+})
+
+local Words = {
+    ["ا"] = {"احمد","اناناس","احمر","المانيا","اسد","ابرة","احمد","استاذ","ارز","احمد حلمي","ابل"},
+    ["ب"] = {"باسم","برتقال","بني","بغداد","بطة","باب","بغدادي","بائع","برغر","باسم يوسف","بوما"},
+    ["ت"] = {"تامر","تفاح","تركوازي","تونس","تمساح","تاج","تميمي","تاجر","تبولة","تامر حسني","تويوتا"},
+    ["ث"] = {"ثامر","ثوم","ثلجي","ثادق","ثعلب","ثلاجة","ثقفي","","ثريد","ثامر السبهان","ثري ام"},
+    ["ج"] = {"جمال","جزر","جملي","جدة","جمل","جرس","جابر","جراح","جبنة","جمال سليمان","جيب"},
+    ["ح"] = {"حسن","حمص","حليبي","حلب","حصان","حقيبة","حسيني","حلاق","حمص","حسين الجسمي","حلواني"},
+    ["خ"] = {"خالد","خيار","خمري","خورفكان","خروف","خاتم","خالدي","خباز","خبز","خالد عبد الرحمن","خيرات"},
+    ["د"] = {"دانا","دراق","داكن","دبي","دب","دفتر","درويش","دهان","دجاج","دريد لحام","ديور"},
+    ["ذ"] = {"ذكي","ذرة","ذهبي","ذمار","ذئب","ذهب","ذبياني","","ذرة مشوية","ذو الفقار علي بوتو",""},
+    ["ر"] = {"رامي","رمان","رمادي","روسيا","راكون","راديو","رشيد","رسام","رز","رامي عياش","ريبوك"},
+    ["ز"] = {"زيد","زيتون","زهري","زامبيا","زرافة","زر","زعبي","زارع","زلابية","زين الدين زيدان","زارا"},
+    ["س"] = {"سالم","سبانخ","سماوي","سوريا","سمكة","ساعة","سالم","سائق","سمبوسة","سلمان خان","سامسونج"},
+    ["ش"] = {"شادي","شمام","شوكولاتي","شيكاغو","شمبانزي","شمعة","شامي","شرطي","شاورما","شيرين","شانيل"},
+    ["ص"] = {"صالح","صبار","صدئي","صربيا","صقر","صندوق","صالح","صيدلي","صفيحة","صباح","صافولا"},
+    ["ض"] = {"ضياء","ضرو","ضبابي","ضباء","ضبع","ضمادة","ضاهر","ضابط","ضلوع مشوية","ضياء السيد",""},
+    ["ط"] = {"طارق","طماطم","طحيني","طنجة","طاووس","طاولة","طرابلسي","طبيب","طعمية","طارق لطفي","طيبة"},
+    ["ظ"] = {"ظافر","ظيان","","ظهران","ظبي","ظرف","ظاهري","","","ظافر العابدين",""},
+    ["ع"] = {"عمر","عنب","عسلي","عمان","عصفور","علبة","عباسي","عامل","عدس","عادل امام","عربية للعود"},
+    ["غ"] = {"غسان","غار","","غانا","غزال","غسالة","غنام","غواص","غريبة","غسان مسعود","غارنييه"},
+    ["ف"] = {"فادي","فراولة","فضي","فرنسا","فيل","فنجان","فارس","فلاح","فلافل","فيروز","فيراري"},
+    ["ق"] = {"قاسم","قرع","قرمزي","قطر","قرد","قلم","قاسم","قاضي","قطايف","قصي خولي","قطر للطاقة"},
+    ["ك"] = {"كريم","كيوي","كحلي","كندا","كلب","كرسي","كردي","كاتب","كبة","كاظم الساهر","كيا"},
+    ["ل"] = {"ليان","ليمون","ليموني","لبنان","لاما","لوحة","لطفي","لحام","لبنة","ليونيل ميسي","لكزس"},
+    ["م"] = {"محمد","موز","مرجاني","مصر","ماعز","مفتاح","مصري","مهندس","مقلوبة","محمد صلاح","ماكدونالدز"},
+    ["ن"] = {"نور","نعناع","نيلي","نيبال","نمر","نافذة","ناصر","نجار","نودلز","نانسي عجرم","نايكي"},
+    ["ه"] = {"هاني","هيل","هليوني","هولندا","هدهد","هاتف","هاشمي","هجان","هريسة","هاني شاكر","هوندا"},
+    ["و"] = {"وليد","ورد","وردي","واشنطن","وطواط","وسادة","وهبي","واعظ","ورق عنب","وائل كفوري","واتساب"},
+    ["ي"] = {"ياسر","يقطين","ياقوتي","ينبع","يربوع","يافطة","يوسف","يوتيوبر","يخنة","ياسر القحطاني","ياماها"}
+}
+
+local Categories = {
+    {"اسم","اسم شخص","الاسم"},
+    {"فاكهة / نبات","نبات / فاكهة","فاكهة","نبات","خضار"},
+    {"لون","اللون"},
+    {"مدينة / دولة","دولة / مدينة","بلاد","مدينة","دولة"},
+    {"حيوان","حيوانات","الحيوان"},
+    {"جماد","شيء","الجماد"},
+    {"اسم عائلة","عائلة","لقب","اسم العائلة"},
+    {"مهنة","وظيفة","المهنة"},
+    {"طعام","اكل","اكلة","وجبة"},
+    {"شخصية مشهورة","شخص مشهور","مشهور","مشاهير"},
+    {"علامة تجارية","ماركة","براند","اسم ماركة"}
+}
+
+local Positions = {
+    Main = {
+        Letter = Vector2.new(0.397,0.085),
+        Row = 0.300
+    },
+    Classic = {
+        Letter = Vector2.new(0.606,0.123),
+        Row = 0.264
+    }
+}
+
+local function Normalize(text)
+    text = tostring(text or "")
+    text = text:gsub("<[^>]+>","")
+    text = text:gsub("أ","ا")
+    text = text:gsub("إ","ا")
+    text = text:gsub("آ","ا")
+    text = text:gsub("ة","ه")
+    text = text:gsub("ى","ي")
+    text = text:gsub("ـ","")
+
+    for _, mark in ipairs({
+        "َ","ً","ُ","ٌ","ِ","ٍ","ْ","ّ",
+        "​","‏","‎"
+    }) do
+        text = text:gsub(mark,"")
+    end
+
+    return text
+end
+
+local function CategoryKey(text)
+    return Normalize(text)
+        :gsub("%s+","")
+        :gsub("[%p]","")
+        :gsub("،","")
+        :gsub("؟","")
+end
+
+local CategoryIndex = {}
+
+for index, aliases in ipairs(Categories) do
+    for _, alias in ipairs(aliases) do
+        CategoryIndex[CategoryKey(alias)] = index
+    end
+end
+
+local function ExtractLetter(text)
+    local result = {}
+    text = Normalize(text)
+
+    for _, codepoint in utf8.codes(text) do
+        local char = utf8.char(codepoint)
+
+        if Words[char] then
+            table.insert(result,char)
+        end
+    end
+
+    if #result == 1 then
+        return result[1]
+    end
+
+    return nil
+end
+
+local function IsVisible(obj)
+    if not obj:IsA("GuiObject") then
+        return false
+    end
+
+    if obj.AbsoluteSize.X <= 0
+    or obj.AbsoluteSize.Y <= 0 then
+        return false
+    end
+
+    local current = obj
+
+    while current and current ~= Gui do
+        if current:IsA("GuiObject")
+        and not current.Visible then
+            return false
+        end
+
+        if current:IsA("ScreenGui")
+        and not current.Enabled then
+            return false
+        end
+
+        current = current.Parent
+    end
+
+    return true
+end
+
+local function GetCenter(obj)
+    return obj.AbsolutePosition
+        + obj.AbsoluteSize / 2
+end
+
+local function GetViewport()
+    local camera = workspace.CurrentCamera
+
+    return camera and camera.ViewportSize
+        or Vector2.new(1920,1080)
+end
+
+local function GetNormalizedCenter(obj)
+    local center = GetCenter(obj)
+    local viewport = GetViewport()
+
+    return Vector2.new(
+        center.X / viewport.X,
+        center.Y / viewport.Y
+    )
+end
+
+local function GetScreenGui(obj)
+    return obj:FindFirstAncestorOfClass("ScreenGui")
+end
+
+local function Scan()
+    local labels = {}
+    local boxes = {}
+
+    for _, obj in ipairs(Gui:GetDescendants()) do
+        if obj:IsA("TextLabel")
+        or obj:IsA("TextButton") then
+
+            if IsVisible(obj) then
+                table.insert(labels,obj)
+            end
+
+        elseif obj:IsA("TextBox") then
+
+            if IsVisible(obj) and obj.TextEditable then
+                table.insert(boxes,obj)
+            end
+        end
+    end
+
+    return labels, boxes
+end
+
+local function GetCategory(label)
+    return CategoryIndex[CategoryKey(label.Text)]
+end
+
+local function GetCommonAncestor(a,b)
+    local ancestors = {}
+    local current = a.Parent
+
+    while current and current ~= Gui do
+        ancestors[current] = true
+        current = current.Parent
+    end
+
+    current = b.Parent
+
+    while current and current ~= Gui do
+        if ancestors[current] then
+            return current
+        end
+
+        current = current.Parent
+    end
+end
+
+local function MatchBoxes(mode,labels,boxes)
+    local viewport = GetViewport()
+    local candidates = {}
+    local matched = {}
+    local usedBoxes = {}
+    local usedLabels = {}
+
+    for _, box in ipairs(boxes) do
+        local bp = GetCenter(box)
+        local normalized = GetNormalizedCenter(box)
+
+        if math.abs(
+            normalized.Y - Positions[mode].Row
+        ) < 0.15 then
+
+            for _, label in ipairs(labels) do
+                local category = GetCategory(label)
+
+                if category
+                and GetScreenGui(box) == GetScreenGui(label) then
+
+                    local lp = GetCenter(label)
+                    local dx = math.abs(bp.X-lp.X)
+                    local dy = bp.Y-lp.Y
+
+                    local allowedX = math.max(
+                        box.AbsoluteSize.X,
+                        label.AbsoluteSize.X
+                    ) * 0.65
+
+                    if dx <= allowedX
+                    and dy >= 0
+                    and dy < viewport.Y * 0.20 then
+
+                        local score = dx * 3 + dy
+                        local ancestor = GetCommonAncestor(
+                            box,label
+                        )
+
+                        if ancestor
+                        and ancestor:IsA("GuiObject")
+                        and ancestor.AbsoluteSize.X
+                            < viewport.X * 0.25 then
+
+                            score = score * 0.25
+                        end
+
+                        table.insert(candidates,{
+                            Box = box,
+                            Label = label,
+                            Category = category,
+                            Score = score
+                        })
+                    end
+                end
+            end
+        end
+    end
+
+    table.sort(candidates,function(a,b)
+        return a.Score < b.Score
+    end)
+
+    for _, entry in ipairs(candidates) do
+        if not usedBoxes[entry.Box]
+        and not usedLabels[entry.Label] then
+
+            usedBoxes[entry.Box] = true
+            usedLabels[entry.Label] = true
+
+            table.insert(matched,entry)
+        end
+    end
+
+    return matched
+end
+
+local function DetectLetter(mode,labels,matched)
+    local target = Positions[mode].Letter
+    local bestLetter = nil
+    local bestDistance = 0.14
+
+    local roots = {}
+
+    for _, entry in ipairs(matched) do
+        local root = GetScreenGui(entry.Box)
+
+        if root then
+            roots[root] = true
+        end
+    end
+
+    for _, label in ipairs(labels) do
+        local position = GetNormalizedCenter(label)
+        local distance = (position-target).Magnitude
+        local letter = ExtractLetter(label.Text)
+
+        if letter and distance < bestDistance then
+            bestDistance = distance
+            bestLetter = letter
+        end
+    end
+
+    local votes = {}
+
+    for _, entry in ipairs(matched) do
+        local letter = ExtractLetter(
+            entry.Box.PlaceholderText
+        )
+
+        if letter then
+            votes[letter] = (votes[letter] or 0) + 1
+        end
+
+        local boxCenter = GetCenter(entry.Box)
+
+        for _, label in ipairs(labels) do
+            if GetScreenGui(label)
+            == GetScreenGui(entry.Box) then
+
+                local prefix = ExtractLetter(label.Text)
+
+                if prefix then
+                    local center = GetCenter(label)
+                    local delta = center-boxCenter
+
+                    if math.abs(delta.X)
+                        < entry.Box.AbsoluteSize.X * 0.8
+                    and math.abs(delta.Y)
+                        < entry.Box.AbsoluteSize.Y * 0.8 then
+
+                        votes[prefix] =
+                            (votes[prefix] or 0) + 1
+                    end
+                end
+            end
+        end
+    end
+
+    local voteLetter = nil
+    local voteCount = 0
+    local tied = false
+
+    for letter,count in pairs(votes) do
+        if count > voteCount then
+            voteLetter = letter
+            voteCount = count
+            tied = false
+        elseif count == voteCount then
+            tied = true
+        end
+    end
+
+    if voteCount >= 2 and not tied then
+        return voteLetter
+    end
+
+    return bestLetter
+        or (not tied and voteLetter or nil)
+end
+
+local function GetRound(mode)
+    local labels,boxes = Scan()
+    local matched = MatchBoxes(mode,labels,boxes)
+    local letter = DetectLetter(mode,labels,matched)
+
+    return letter,matched
+end
+
+local function RemoveFirstLetter(word)
+    local offset = utf8.offset(word,2)
+    return offset and word:sub(offset) or ""
+end
+
+local Running = true
+local ActiveMode = "Main"
+local AutoFill = false
+local UI = {}
+
+-- Both modes display the first letter separately.
+local RemovePrefix = {
+    Main = true,
+    Classic = true
+}
+
+local LastFilled = setmetatable({},{
+    __mode = "k"
+})
+
+local function FillAnswers(mode,force)
+    local letter,matched = GetRound(mode)
+    local elements = UI[mode]
+
+    elements.Letter:Set(
+        "Selected Letter: "..(letter or "?")
+    )
+
+    if not letter then
+        elements.Status:Set("Letter not detected")
+        return
+    end
+
+    if #matched == 0 then
+        elements.Status:Set("No matching boxes found")
+        return
+    end
+
+    local filled = 0
+    local unavailable = 0
+
+    for _, entry in ipairs(matched) do
+        local box = entry.Box
+        local word = Words[letter][entry.Category]
+
+        if word and word ~= "" then
+            local answer = RemovePrefix[mode]
+                and RemoveFirstLetter(word)
+                or word
+
+            local previous = LastFilled[box]
+
+            if force
+            or box.Text == ""
+            or box.Text == letter
+            or (
+                previous
+                and previous.Letter ~= letter
+                and box.Text == previous.Answer
+            ) then
+
+                box.Text = answer
+
+                LastFilled[box] = {
+                    Letter = letter,
+                    Answer = answer
+                }
+            end
+
+            if box.Text == answer then
+                filled = filled + 1
+            end
+        else
+            unavailable = unavailable + 1
+        end
+    end
+
+    elements.Status:Set(
+        "Filled: "..filled.."/"..#matched
+        .." | Missing: "..unavailable
+    )
+end
+
+local function SetMode(mode)
+    ActiveMode = mode
+    AutoFill = false
+
+    for name,elements in pairs(UI) do
+        elements.Mode:Set(
+            name == mode
+            and "Mode: ACTIVE"
+            or "Mode: INACTIVE"
+        )
+
+        elements.Status:Set("Auto Fill OFF")
+    end
+end
+
+local function CreateTab(mode)
+    local Tab = Window:CreateTab(
+        mode,4483362458
+    )
+
+    UI[mode] = {
+        Mode = Tab:CreateLabel("Mode: INACTIVE"),
+        Letter = Tab:CreateLabel("Selected Letter: ?"),
+        Status = Tab:CreateLabel("Status: Waiting")
+    }
+
+    Tab:CreateButton({
+        Name = "Activate "..mode,
+        Callback = function()
+            SetMode(mode)
+
+            local letter,matched = GetRound(mode)
+
+            UI[mode].Letter:Set(
+                "Selected Letter: "..(letter or "?")
+            )
+
+            UI[mode].Status:Set(
+                "Boxes found: "..#matched
+            )
+        end
+    })
+
+    Tab:CreateButton({
+        Name = "Detect Letter",
+        Callback = function()
+            local letter,matched = GetRound(mode)
+
+            UI[mode].Letter:Set(
+                "Selected Letter: "..(letter or "?")
+            )
+
+            UI[mode].Status:Set(
+                "Boxes found: "..#matched
+            )
+        end
+    })
+
+    Tab:CreateButton({
+        Name = "Fill All Answers",
+        Callback = function()
+            SetMode(mode)
+            FillAnswers(mode,true)
+        end
+    })
+
+    Tab:CreateButton({
+        Name = "Start Auto Fill",
+        Callback = function()
+            SetMode(mode)
+            AutoFill = true
+
+            UI[mode].Status:Set("Auto Fill ON")
+
+            FillAnswers(mode,false)
+        end
+    })
+
+    Tab:CreateButton({
+        Name = "Stop Auto Fill",
+        Callback = function()
+            AutoFill = false
+
+            UI[mode].Status:Set("Auto Fill OFF")
+        end
+    })
+
+    Tab:CreateButton({
+        Name = "Check Boxes",
+        Callback = function()
+            local letter,matched = GetRound(mode)
+            local names = {}
+
+            for _,entry in ipairs(matched) do
+                table.insert(
+                    names,
+                    Categories[entry.Category][1]
+                )
+            end
+
+            UI[mode].Letter:Set(
+                "Selected Letter: "..(letter or "?")
+            )
+
+            UI[mode].Status:Set(
+                "Matched: "..#matched
+            )
+
+            Rayfield:Notify({
+                Title = "Detected Categories",
+                Content = #names > 0
+                    and table.concat(names," | ")
+                    or "No matching categories",
+                Duration = 6
+            })
+        end
+    })
+
+    Tab:CreateToggle({
+        Name = "Remove First Letter",
+        CurrentValue = true,
+        Flag = mode.."RemovePrefix",
+        Callback = function(value)
+            RemovePrefix[mode] = value
+        end
+    })
+
+    Tab:CreateButton({
+        Name = "Close UI",
+        Callback = function()
+            Running = false
+            AutoFill = false
+            Rayfield:Destroy()
+        end
+    })
+end
+
+CreateTab("Main")
+CreateTab("Classic")
+
+SetMode("Main")
+
+task.spawn(function()
+    while Running do
+        task.wait(0.35)
+
+        if not Running then
+            break
+        end
+
+        local success,err = pcall(function()
+            local mode = ActiveMode
+
+            if AutoFill then
+                FillAnswers(mode,false)
+            else
+                local letter = GetRound(mode)
+
+                UI[mode].Letter:Set(
+                    "Selected Letter: "..(letter or "?")
+                )
+            end
+        end)
+
+        if not success then
+            warn("Arabic Solver:",err)
+        end
+    end
+end)
+
+Rayfield:Notify({
+    Title = "Arabic Auto Solver V8 FIXED",
+    Content = "28 Letters | 11 Categories | Ready",
+    Duration = 5
+})
+
+-- FIXES:
+-- Detects Arabic letters mixed with numbers, e.g. ع • 1/2.
+-- Detects repeated letters inside answer cards.
+-- Matches actual category titles instead of fixed category order.
+-- Writes answers directly into matched TextBoxes.
+-- Both modes remove the displayed first letter by default.
+-- Unknown categories and unavailable words are skipped.
+-- Server acceptance and exact GUI compatibility are unverified.
